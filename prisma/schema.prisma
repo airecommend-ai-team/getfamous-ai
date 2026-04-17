@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String         @id @default(cuid())
+  clerkId   String         @unique
+  email     String
+  createdAt DateTime       @default(now())
+  clients   Client[]
+  releases  PressRelease[]
+}
+
+model Client {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  industry      String
+  website       String?
+  spokesperson  String?
+  title         String?
+  boilerplate   String?
+  tone          String         @default("Professional")
+  notes         String?
+  createdAt     DateTime       @default(now())
+  releases      PressRelease[]
+}
+
+model PressRelease {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  headline  String
+  type      String
+  content   String
+  wordCount Int
+  status    String   @default("DRAFT")
+  createdAt DateTime @default(now())
+}
