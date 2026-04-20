@@ -1,84 +1,47 @@
 # GetFamous.ai
 
-PR automation platform for business owners who want to grow their brand through press releases for SEO and GEO (generative engine optimization).
+## Quick Start (5 minutes)
 
-## Tech stack
+### Step 1: Get Clerk Keys
+1. Go to [clerk.com](https://clerk.com)
+2. Create account
+3. Create new application
+4. Copy Publishable Key + Secret Key
+5. Paste into `.env.local`
 
-- **Next.js 14** (App Router), TypeScript, Tailwind CSS  
-- **Clerk** — authentication  
-- **Anthropic Claude** (`claude-sonnet-4-20250514`) — press release generation  
-- **Prisma + SQLite** — local development database  
-- **Vercel-ready** — see `vercel.json`
+### Step 2: Get Anthropic Key
+1. Go to [console.anthropic.com](https://console.anthropic.com)
+2. Create API key
+3. Paste into `.env.local`
 
-## Setup in 5 minutes
-
-### 1. Get your Clerk API keys
-
-- Go to [clerk.com](https://clerk.com)
-- Create an account → Create application
-- Copy **Publishable Key** and **Secret Key**
-- Paste into `.env.local` (replace the placeholders)
-
-### 2. Get your Anthropic API key
-
-- Go to [console.anthropic.com](https://console.anthropic.com)
-- Create an API key
-- Paste into `.env.local` as `ANTHROPIC_API_KEY`
-
-### 3. Run locally
-
-Copy `.env.example` to `.env.local` and fill in your Clerk and Anthropic keys. **Include the `DATABASE_URL` line** from `.env.example` (SQLite for local dev — creates `prisma/dev.db`).
-
-```bash
-cp .env.example .env.local
-# Edit .env.local — replace placeholders; keep DATABASE_URL for Prisma.
-```
-
-Then:
-
+### Step 3: Run Locally
 ```bash
 npm install
-npx prisma generate
 npx prisma db push
 npm run dev
 ```
+Visit [http://localhost:3000](http://localhost:3000)
 
-Open [http://localhost:3000](http://localhost:3000).
+### Step 4: Deploy to Vercel
+1. Push to GitHub
+2. Go to [vercel.com](https://vercel.com)
+3. New Project → Import repo
+4. Add ALL env variables
+5. Deploy
 
-### 4. Deploy to Vercel
+### Step 5: Connect Domain
+1. Vercel → Project → Settings → Domains
+2. Add your domain
+3. Copy DNS records
+4. Add in Namecheap/GoDaddy
+5. Wait 10-30 min
 
-- Push to GitHub
-- Go to [vercel.com](https://vercel.com) → **New Project**
-- Import your GitHub repo
-- Add **all** environment variables from `.env.example` (with real values). For production, replace `DATABASE_URL` with a hosted database (e.g. Vercel Postgres, Neon, PlanetScale) and update `prisma/schema.prisma` provider if you leave SQLite.
-- Deploy
-
-### 5. Connect getfamous.ai domain
-
-- In Vercel project → **Settings** → **Domains**
-- Add `getfamous.ai`
-- Copy the DNS records shown
-- Add them at your domain registrar (Namecheap, GoDaddy, etc.)
-- Wait 10–30 minutes for propagation
-
-## Scripts
-
-| Command | Description |
-|--------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | `prisma generate` + production build |
-| `npm run start` | Start production server |
-| `npm run lint` | ESLint |
-
-## Project structure (high level)
-
-- `app/` — App Router pages and API routes  
-- `app/dashboard/*` — Protected dashboard (Clerk middleware)  
-- `app/api/generate` — Claude press release generation  
-- `app/api/releases`, `app/api/clients` — CRUD APIs  
-- `prisma/schema.prisma` — User, Client, PressRelease models  
-- `middleware.ts` — Clerk route protection  
-
-## License
-
-Private / proprietary — your deployment.
+## Environment Variables
+- `DATABASE_URL=file:./dev.db`
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+- `CLERK_SECRET_KEY`
+- `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`
+- `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
+- `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard`
+- `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard`
+- `ANTHROPIC_API_KEY`
