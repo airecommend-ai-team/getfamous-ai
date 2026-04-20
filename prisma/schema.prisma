@@ -8,40 +8,70 @@ datasource db {
 }
 
 model User {
-  id        String         @id @default(cuid())
-  clerkId   String         @unique
-  email     String
-  createdAt DateTime       @default(now())
-  clients   Client[]
-  releases  PressRelease[]
+  id                 String            @id @default(cuid())
+  clerkId            String            @unique
+  email              String
+  agencyName         String?
+  agencyLogo         String?
+  agencyPrimaryColor String?
+  agencyWebsite      String?
+  reportFooterText   String?
+  createdAt          DateTime          @default(now())
+  clients            Client[]
+  releases           PressRelease[]
+  analyses           WebsiteAnalysis[]
 }
 
 model Client {
-  id            String         @id @default(cuid())
-  userId        String
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  industry      String
-  website       String?
-  spokesperson  String?
-  title         String?
-  boilerplate   String?
-  tone          String         @default("Professional")
-  notes         String?
-  createdAt     DateTime       @default(now())
-  releases      PressRelease[]
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  industry     String
+  website      String?
+  spokesperson String?
+  title        String?
+  boilerplate  String?
+  tone         String         @default("Professional")
+  notes        String?
+  portalSlug   String         @unique @default(cuid())
+  portalToken  String         @default(cuid())
+  createdAt    DateTime       @default(now())
+  releases     PressRelease[]
 }
 
 model PressRelease {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clientId  String?
-  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  headline  String
-  type      String
-  content   String
-  wordCount Int
-  status    String   @default("DRAFT")
-  createdAt DateTime @default(now())
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String?
+  client        Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  headline      String
+  type          String
+  content       String
+  wordCount     Int
+  status        String         @default("DRAFT")
+  scheduledDate DateTime?
+  createdAt     DateTime       @default(now())
+  distributions Distribution[]
+}
+
+model WebsiteAnalysis {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url        String
+  seoScore   Int
+  geoScore   Int
+  totalScore Int
+  reportData String
+  createdAt  DateTime @default(now())
+}
+
+model Distribution {
+  id          String       @id @default(cuid())
+  releaseId   String
+  release     PressRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  sites       String
+  submittedAt DateTime     @default(now())
 }

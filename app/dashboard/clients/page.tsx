@@ -16,6 +16,8 @@ type Client = {
   boilerplate: string | null;
   tone: string;
   notes: string | null;
+  portalSlug: string;
+  portalToken: string;
   _count?: { releases: number };
 };
 
@@ -191,6 +193,18 @@ export default function ClientsPage() {
               >
                 <Trash2 className="h-3 w-3" />
                 Delete
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const origin = window.location.origin;
+                  const link = `${origin}/portal/${c.portalSlug}?token=${c.portalToken}`;
+                  await navigator.clipboard.writeText(link);
+                  alert(`Share this link with your client:\n${link}`);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-medium text-navy hover:bg-gold/20"
+              >
+                Copy portal link
               </button>
             </div>
           </div>

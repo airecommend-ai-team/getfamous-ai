@@ -10,11 +10,23 @@ type Release = {
   type: string;
   wordCount: number;
   status: string;
+  scheduledDate: string | null;
   createdAt: string;
   client: { name: string } | null;
+  distributions?: Array<{ sites: string; submittedAt: string }>;
 };
 
 const tabs = ["All", "Draft", "Ready", "Submitted"] as const;
+const distributionOptions = [
+  "PRwire",
+  "EIN Presswire",
+  "PR.com",
+  "IssueWire",
+  "OpenPR",
+  "PRLog",
+  "24-7 Press Release",
+  "Business Wire",
+];
 
 function badgeClass(status: string) {
   const s = status.toUpperCase();
@@ -28,6 +40,9 @@ export default function QueuePage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<(typeof tabs)[number]>("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [distributionRelease, setDistributionRelease] = useState<Release | null>(null);
+  const [distributionSites, setDistributionSites] = useState<string[]>([]);
+  const [customSite, setCustomSite] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,6 +67,30 @@ export default function QueuePage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    if (status === "SUBMITTED") {
+      const row = releases.find((r) => r.id === id);
+      if (row) {
+        setDistributionRelease(row);
+        setDistributionSites([]);
+        setCustomSite("");
+      }
+    }
+    void load();
+  }
+
+  async function saveDistribution() {
+    if (!distributionRelease) return;
+    const sites = [...distributionSites, ...(customSite.trim() ? [customSite.trim()] : [])];
+    if (sites.length > 0) {
+      await fetch("/api/distributions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ releaseId: distributionRelease.id, sites }),
+      });
+    }
+    setDistributionRelease(null);
+    setDistributionSites([]);
+    setCustomSite("");
     void load();
   }
 
@@ -98,7 +137,47 @@ export default function QueuePage() {
     if (text) await navigator.clipboard.writeText(text);
   }
 
+  const monthStart = useMemo(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+
+  const touchpoints = useMemo(() => {
+    return releases.reduce((sum, release) => {
+      const dist = release.distributions?.[0];
+      if (!dist) return sum;
+      if (new Date(dist.submittedAt) < monthStart) return sum;
+      try {
+        return sum + (JSON.parse(dist.sites) as string[]).length;
+      } catch {
+        return sum;
+      }
+    }, 0);
+  }, [releases, monthStart]);
+
+  const topChannels = useMemo(() => {
+    const counts = new Map<string, number>();
+    releases.forEach((release) => {
+      const dist = release.distributions?.[0];
+      if (!dist) return;
+      if (new Date(dist.submittedAt) < monthStart) return;
+      try {
+        (JSON.parse(dist.sites) as string[]).forEach((site) => {
+          counts.set(site, (counts.get(site) ?? 0) + 1);
+        });
+      } catch {
+        // ignore malformed historical row
+      }
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+  }, [releases, monthStart]);
+
   return (
+    <>
     <div className="space-y-6">
       <div className="lg:hidden">
         <h1 className="font-display text-2xl font-semibold text-navy">Queue</h1>
@@ -118,6 +197,33 @@ export default function QueuePage() {
           </a>{" "}
           — takes under 2 minutes.
         </p>
+      </div>
+
+      <div className="grid gap-4 rounded-xl border border-navy/10 bg-white p-4 shadow-soft md:grid-cols-2">
+        <div>
+          <p className="text-sm text-muted">Total distribution touchpoints this month</p>
+          <p className="font-display text-3xl text-gold">{touchpoints}</p>
+        </div>
+        <div>
+          <p className="mb-2 text-sm text-muted">Most used channels</p>
+          <div className="space-y-2">
+            {topChannels.length === 0 ? (
+              <p className="text-sm text-muted">No submissions tracked yet.</p>
+            ) : (
+              topChannels.map(([name, count]) => (
+                <div key={name}>
+                  <div className="mb-1 flex justify-between text-xs text-navy">
+                    <span>{name}</span>
+                    <span>{count}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-navy/10">
+                    <div className="h-2 rounded-full bg-gold" style={{ width: `${Math.min(100, count * 18)}%` }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-navy/10 pb-4">
@@ -250,5 +356,43 @@ export default function QueuePage() {
         )}
       </div>
     </div>
+    {distributionRelease && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4">
+        <div className="w-full max-w-md rounded-xl border border-navy/10 bg-white p-5 shadow-card">
+          <h3 className="font-display text-xl text-navy">Where did you submit this?</h3>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            {distributionOptions.map((site) => (
+              <label key={site} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={distributionSites.includes(site)}
+                  onChange={(e) =>
+                    setDistributionSites((prev) =>
+                      e.target.checked ? [...prev, site] : prev.filter((x) => x !== site),
+                    )
+                  }
+                />
+                {site}
+              </label>
+            ))}
+          </div>
+          <input
+            className="mt-3 w-full rounded border border-navy/15 px-3 py-2 text-sm"
+            placeholder="Custom distribution site"
+            value={customSite}
+            onChange={(e) => setCustomSite(e.target.value)}
+          />
+          <div className="mt-4 flex gap-2">
+            <button className="rounded bg-gold px-4 py-2 text-sm font-semibold text-navy" onClick={() => void saveDistribution()}>
+              Save
+            </button>
+            <button className="rounded border border-navy/20 px-4 py-2 text-sm" onClick={() => setDistributionRelease(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

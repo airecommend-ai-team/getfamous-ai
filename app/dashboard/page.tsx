@@ -27,14 +27,24 @@ export default async function DashboardPage() {
   let totalReleases = 0;
   let activeClients = 0;
   let inQueue = 0;
+  let sitesAnalyzed = 0;
+  let avgFameScore = 0;
   let recent: RecentRelease[] = [];
+  let recentAnalyses: Array<{
+    id: string;
+    url: string;
+    seoScore: number;
+    geoScore: number;
+    totalScore: number;
+    createdAt: Date;
+  }> = [];
 
   if (user) {
     const start = new Date();
     start.setDate(1);
     start.setHours(0, 0, 0, 0);
 
-    [releasesThisMonth, totalReleases, activeClients, inQueue, recent] = await Promise.all([
+    [releasesThisMonth, totalReleases, activeClients, inQueue, recent, sitesAnalyzed, recentAnalyses] = await Promise.all([
       prisma.pressRelease.count({
         where: { userId: user.id, createdAt: { gte: start } },
       }),
@@ -49,7 +59,18 @@ export default async function DashboardPage() {
         orderBy: { createdAt: "desc" },
         take: 8,
       }),
+      prisma.websiteAnalysis.count({ where: { userId: user.id } }),
+      prisma.websiteAnalysis.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+      }),
     ]);
+    if (recentAnalyses.length) {
+      avgFameScore = Math.round(
+        recentAnalyses.reduce((sum, row) => sum + row.totalScore, 0) / recentAnalyses.length,
+      );
+    }
   }
 
   return (
@@ -69,12 +90,14 @@ export default async function DashboardPage() {
         {greeting}, <span className="font-semibold">{first}</span>
       </p>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         {[
           { label: "Releases This Month", value: releasesThisMonth },
           { label: "Total Releases", value: totalReleases },
           { label: "Active Clients", value: activeClients },
           { label: "In Queue", value: inQueue },
+          { label: "Sites Analyzed", value: sitesAnalyzed },
+          { label: "Avg Fame Score", value: avgFameScore },
         ].map((m) => (
           <div
             key={m.label}
@@ -84,6 +107,46 @@ export default async function DashboardPage() {
             <p className="mt-2 font-display text-3xl font-semibold text-gold">{m.value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="rounded-xl border border-navy/10 bg-white shadow-card">
+        <div className="border-b border-navy/10 px-6 py-4">
+          <h2 className="font-display text-lg font-semibold text-navy">Recent analyses</h2>
+        </div>
+        {recentAnalyses.length === 0 ? (
+          <p className="px-6 py-8 text-sm text-muted">No analyses yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-surface text-muted">
+                <tr>
+                  <th className="px-6 py-3 font-medium">URL</th>
+                  <th className="px-6 py-3 font-medium">SEO</th>
+                  <th className="px-6 py-3 font-medium">GEO</th>
+                  <th className="px-6 py-3 font-medium">Fame</th>
+                  <th className="px-6 py-3 font-medium">Date</th>
+                  <th className="px-6 py-3 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy/5">
+                {recentAnalyses.map((a) => (
+                  <tr key={a.id}>
+                    <td className="max-w-[260px] truncate px-6 py-3 text-navy">{a.url}</td>
+                    <td className="px-6 py-3">{a.seoScore}</td>
+                    <td className="px-6 py-3">{a.geoScore}</td>
+                    <td className="px-6 py-3 font-semibold text-gold">{a.totalScore}</td>
+                    <td className="px-6 py-3 text-muted">{new Date(a.createdAt).toLocaleDateString()}</td>
+                    <td className="px-6 py-3">
+                      <a href={`/api/analyses/${a.id}/pdf`} className="text-sm text-gold hover:underline">
+                        Download PDF
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="rounded-xl border border-navy/10 bg-white shadow-card">

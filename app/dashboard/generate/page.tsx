@@ -25,6 +25,8 @@ const emptyLinks = (): Hyperlink[] =>
 function GeneratePageInner() {
   const searchParams = useSearchParams();
   const preClient = searchParams.get("clientId");
+  const preHeadline = searchParams.get("headline");
+  const preTalkingPoints = searchParams.get("talkingPoints");
 
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [clientMode, setClientMode] = useState<"existing" | "new">("existing");
@@ -66,6 +68,11 @@ function GeneratePageInner() {
       setClientMode("existing");
     }
   }, [preClient, clients]);
+
+  useEffect(() => {
+    if (preHeadline) setHeadline(preHeadline);
+    if (preTalkingPoints) setTalkingPoints(preTalkingPoints);
+  }, [preHeadline, preTalkingPoints]);
 
   const wordCount = useMemo(() => {
     if (!content) return 0;

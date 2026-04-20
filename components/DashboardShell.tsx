@@ -4,9 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  CalendarDays,
+  FileText,
   LayoutDashboard,
   ListChecks,
   Menu,
+  Search,
   Settings,
   Sparkles,
   Users,
@@ -17,6 +20,9 @@ import { UserButton, useUser, SignOutButton } from "@clerk/nextjs";
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/generate", label: "Generate", icon: Sparkles },
+  { href: "/dashboard/analyze", label: "Analyze", icon: Search },
+  { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/dashboard/reports", label: "Reports", icon: FileText },
   { href: "/dashboard/queue", label: "Queue", icon: ListChecks },
   { href: "/dashboard/clients", label: "Clients", icon: Users },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
@@ -24,6 +30,9 @@ const nav = [
 
 function titleForPath(path: string): string {
   if (path.startsWith("/dashboard/generate")) return "Generate";
+  if (path.startsWith("/dashboard/analyze")) return "Analyze";
+  if (path.startsWith("/dashboard/calendar")) return "Calendar";
+  if (path.startsWith("/dashboard/reports")) return "Reports";
   if (path.startsWith("/dashboard/queue")) return "Queue";
   if (path.startsWith("/dashboard/clients")) return "Clients";
   if (path.startsWith("/dashboard/settings")) return "Settings";

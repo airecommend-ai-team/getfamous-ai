@@ -11,7 +11,7 @@ export async function GET() {
 
   const releases = await prisma.pressRelease.findMany({
     where: { userId: user.id },
-    include: { client: true },
+    include: { client: true, distributions: { orderBy: { submittedAt: "desc" }, take: 1 } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     type: string;
     content: string;
     status?: string;
+    scheduledDate?: string | null;
   };
   try {
     payload = await req.json();
@@ -55,8 +56,9 @@ export async function POST(req: Request) {
       content: payload.content,
       wordCount,
       status: payload.status?.trim() || "DRAFT",
+      scheduledDate: payload.scheduledDate ? new Date(payload.scheduledDate) : null,
     },
-    include: { client: true },
+    include: { client: true, distributions: { orderBy: { submittedAt: "desc" }, take: 1 } },
   });
 
   return NextResponse.json({ release });

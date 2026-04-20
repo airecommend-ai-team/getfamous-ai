@@ -25,6 +25,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     type: string;
     content: string;
     clientId: string | null;
+    scheduledDate: string | null;
   }>;
   try {
     body = await req.json();
@@ -39,6 +40,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     content?: string;
     wordCount?: number;
     clientId?: string | null;
+    scheduledDate?: Date | null;
   } = {};
 
   if (body.status !== undefined) data.status = body.status;
@@ -49,11 +51,14 @@ export async function PATCH(req: Request, ctx: Ctx) {
     data.wordCount = countWords(body.content);
   }
   if (body.clientId !== undefined) data.clientId = body.clientId;
+  if (body.scheduledDate !== undefined) {
+    data.scheduledDate = body.scheduledDate ? new Date(body.scheduledDate) : null;
+  }
 
   const release = await prisma.pressRelease.update({
     where: { id },
     data,
-    include: { client: true },
+    include: { client: true, distributions: { orderBy: { submittedAt: "desc" }, take: 1 } },
   });
 
   return NextResponse.json({ release });

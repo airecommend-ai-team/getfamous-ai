@@ -15,6 +15,11 @@ export default function SettingsPage() {
   const [wordCount, setWordCount] = useState<number>(700);
   const [tone, setTone] = useState("Professional");
   const [saved, setSaved] = useState(false);
+  const [agencyName, setAgencyName] = useState("");
+  const [agencyLogo, setAgencyLogo] = useState("");
+  const [agencyPrimaryColor, setAgencyPrimaryColor] = useState("#b38728");
+  const [agencyWebsite, setAgencyWebsite] = useState("");
+  const [reportFooterText, setReportFooterText] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -23,13 +28,35 @@ export default function SettingsPage() {
     const w = localStorage.getItem(LS_WORDS);
     if (w) setWordCount(Number(w) || 700);
     setTone(localStorage.getItem(LS_TONE) ?? "Professional");
+    void (async () => {
+      const res = await fetch("/api/settings");
+      const data = await res.json();
+      if (!res.ok) return;
+      const s = data.settings;
+      setAgencyName(s.agencyName || "");
+      setAgencyLogo(s.agencyLogo || "");
+      setAgencyPrimaryColor(s.agencyPrimaryColor || "#b38728");
+      setAgencyWebsite(s.agencyWebsite || "");
+      setReportFooterText(s.reportFooterText || "");
+    })();
   }, []);
 
-  function save() {
+  async function save() {
     localStorage.setItem(LS_BOILER, boilerplate);
     localStorage.setItem(LS_MEDIA, media);
     localStorage.setItem(LS_WORDS, String(wordCount));
     localStorage.setItem(LS_TONE, tone);
+    await fetch("/api/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agencyName,
+        agencyLogo,
+        agencyPrimaryColor,
+        agencyWebsite,
+        reportFooterText,
+      }),
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -125,6 +152,58 @@ export default function SettingsPage() {
           Save settings
         </button>
         {saved && <p className="mt-2 text-sm text-emerald-700">Saved.</p>}
+      </section>
+
+      <section className="rounded-xl border border-navy/10 bg-white p-6 shadow-card">
+        <h2 className="font-display text-lg font-semibold text-navy">White label report settings</h2>
+        <p className="mt-1 text-sm text-muted">Applied to generated SEO/GEO PDF reports.</p>
+        <div className="mt-6 space-y-4">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Agency name</label>
+            <input
+              className="w-full rounded-lg border border-navy/15 px-3 py-2 text-sm"
+              value={agencyName}
+              onChange={(e) => setAgencyName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Agency logo URL</label>
+            <input
+              className="w-full rounded-lg border border-navy/15 px-3 py-2 text-sm"
+              value={agencyLogo}
+              onChange={(e) => setAgencyLogo(e.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-navy">Agency primary color</label>
+              <input
+                type="color"
+                className="h-10 w-full rounded-lg border border-navy/15 bg-white px-2 py-1"
+                value={agencyPrimaryColor}
+                onChange={(e) => setAgencyPrimaryColor(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-navy">Agency website</label>
+              <input
+                className="w-full rounded-lg border border-navy/15 px-3 py-2 text-sm"
+                value={agencyWebsite}
+                onChange={(e) => setAgencyWebsite(e.target.value)}
+                placeholder="https://youragency.com"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Report footer text</label>
+            <input
+              className="w-full rounded-lg border border-navy/15 px-3 py-2 text-sm"
+              value={reportFooterText}
+              onChange={(e) => setReportFooterText(e.target.value)}
+            />
+          </div>
+        </div>
       </section>
 
       <section className="rounded-xl border border-navy/10 bg-navy p-6 text-white shadow-card">
